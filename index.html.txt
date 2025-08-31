@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAN TECHNOLOGIES PLC. - Price Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 flex items-center justify-center">
+    <div class="w-full max-w-4xl bg-white p-6 rounded-lg shadow-xl">
+        <div class="flex flex-col sm:flex-row items-center justify-between mb-6 border-b pb-4">
+            <div class="flex flex-col items-center sm:items-start">
+                <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">DAN TECHNOLOGIES PLC.</h1>
+                <p class="text-xl font-semibold text-gray-600 mt-1">MATERIAL PRICE LIST</p>
+            </div>
+            <div class="flex items-center space-x-2 text-sm text-gray-500 mt-2 sm:mt-0">
+                <span id="user-id-display" class="font-mono bg-gray-200 px-2 py-1 rounded-md text-xs"></span>
+            </div>
+        </div>
+
+        <!-- Add/Edit Material Form -->
+        <div class="mb-8 p-6 bg-gray-50 rounded-lg border border-gray-200">
+            <h2 id="form-title" class="text-2xl font-semibold text-gray-700 mb-4">Add New Material</h2>
+            <form id="material-form" class="space-y-4">
+                <div>
+                    <label for="material-name" class="block text-sm font-medium text-gray-700">Material Name</label>
+                    <input type="text" id="material-name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                </div>
+                <div class="flex space-x-4">
+                    <div class="flex-1">
+                        <label for="material-unit" class="block text-sm font-medium text-gray-700">Unit (e.g., kg, m², piece)</label>
+                        <input type="text" id="material-unit" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                    </div>
+                    <div class="flex-1">
+                        <label for="material-price" class="block text-sm font-medium text-gray-700">Price (ETB)</label>
+                        <input type="number" id="material-price" required step="0.01" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button type="submit" id="submit-btn" class="inline-flex justify-center rounded-md border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                        Add Material
+                    </button>
+                    <button type="button" id="cancel-btn" class="hidden justify-center rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Material List -->
+        <div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 space-y-4 sm:space-y-0 sm:space-x-4">
+                <h2 class="text-2xl font-semibold text-gray-700">Current Prices</h2>
+                <div class="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-end space-y-4 sm:space-y-0 sm:space-x-4">
+                    <div class="relative w-full sm:max-w-xs">
+                        <input type="text" id="search-input" placeholder="Search by name..." class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 pl-10">
+                        <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <div class="relative">
+                        <select id="filter-select" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 pr-8">
+                            <option value="none">No Filter</option>
+                            <option value="price-asc">Price: Low to High</option>
+                            <option value="price-desc">Price: High to Low</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+                            <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="material-list" class="space-y-4">
+                <p id="loading-message" class="text-gray-500 text-center">Loading material prices...</p>
+                <!-- Material items will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Gemini API Feature: Project Estimate Button -->
+        <div class="mt-8 pt-6 border-t border-gray-200">
+            <button id="generate-estimate-btn" class="w-full inline-flex items-center justify-center rounded-md border border-transparent bg-green-600 py-3 px-6 text-base font-medium text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                ✨ Generate Project Estimate
+            </button>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+            <div class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="confirm-title"></h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500" id="confirm-message"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                    <button type="button" id="confirm-yes-btn" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm">
+                        Confirm
+                    </button>
+                    <button type="button" id="confirm-no-btn" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:mt-0 sm:w-auto sm:text-sm">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div id="message-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+            <div class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title"></h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500" id="modal-message"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                    <button type="button" id="modal-close-btn" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gemini API Prompt Modal -->
+    <div id="api-prompt-modal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+            <div class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Generate Project Estimate</h3>
+                    <form id="api-prompt-form" class="space-y-4">
+                        <div>
+                            <label for="project-name" class="block text-sm font-medium text-gray-700">Project Name</label>
+                            <input type="text" id="project-name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                        </div>
+                        <div>
+                            <label for="project-description" class="block text-sm font-medium text-gray-700">Project Description</label>
+                            <textarea id="project-description" rows="4" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2"></textarea>
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button type="button" id="api-prompt-cancel-btn" class="inline-flex justify-center rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">Cancel</button>
+                            <button type="submit" id="api-prompt-submit-btn" class="inline-flex justify-center rounded-md border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700">Generate</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gemini API Response Modal -->
+    <div id="api-response-modal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+            <div class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Project Estimate</h3>
+                    <div id="api-response-content" class="p-4 bg-gray-50 rounded-md max-h-96 overflow-y-auto">
+                        <!-- Estimate content will be displayed here -->
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                    <button type="button" id="api-response-close-btn" class="mt-3 w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:mt-0 sm:w-auto sm:text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase global variables are provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- DOM Elements ---
+        const materialForm = document.getElementById('material-form');
+        const materialNameInput = document.getElementById('material-name');
+        const materialUnitInput = document.getElementById('material-unit');
+        const materialPriceInput = document.getElementById('material-price');
+        const submitBtn = document.getElementById('submit-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const formTitle = document.getElementById('form-title');
+        const materialListContainer = document.getElementById('material-list');
+        const loadingMessage = document.getElementById('loading-message');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const searchInput = document.getElementById('search-input');
+        const filterSelect = document.getElementById('filter-select');
+        const generateEstimateBtn = document.getElementById('generate-estimate-btn');
+
+        // --- Confirmation Modal Elements ---
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmTitle = document.getElementById('confirm-title');
+        const confirmMessage = document.getElementById('confirm-message');
+        const confirmYesBtn = document.getElementById('confirm-yes-btn');
+        const confirmNoBtn = document.getElementById('confirm-no-btn');
+
+        // --- Message Modal Elements ---
+        const messageModal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        
+        // --- Gemini API Modals ---
+        const apiPromptModal = document.getElementById('api-prompt-modal');
+        const apiPromptForm = document.getElementById('api-prompt-form');
+        const apiPromptCancelBtn = document.getElementById('api-prompt-cancel-btn');
+        const apiPromptSubmitBtn = document.getElementById('api-prompt-submit-btn');
+        const projectNameInput = document.getElementById('project-name');
+        const projectDescriptionInput = document.getElementById('project-description');
+        const apiResponseModal = document.getElementById('api-response-modal');
+        const apiResponseContent = document.getElementById('api-response-content');
+        const apiResponseCloseBtn = document.getElementById('api-response-close-btn');
+
+        // --- Global State ---
+        let db;
+        let auth;
+        let userId = null;
+        let editingId = null;
+        let currentMaterials = []; // Stores the raw, unsorted data from Firestore
+
+        // --- Helper Functions ---
+        function showMessageModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            messageModal.classList.remove('hidden');
+        }
+
+        function showConfirmModal(title, message) {
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            confirmModal.classList.remove('hidden');
+            return new Promise((resolve) => {
+                const yesHandler = () => {
+                    confirmModal.classList.add('hidden');
+                    resolve(true);
+                    confirmYesBtn.removeEventListener('click', yesHandler);
+                    confirmNoBtn.removeEventListener('click', noHandler);
+                };
+                const noHandler = () => {
+                    confirmModal.classList.add('hidden');
+                    resolve(false);
+                    confirmYesBtn.removeEventListener('click', yesHandler);
+                    confirmNoBtn.removeEventListener('click', noHandler);
+                };
+                confirmYesBtn.addEventListener('click', yesHandler);
+                confirmNoBtn.addEventListener('click', noHandler);
+            });
+        }
+        
+        function resetForm() {
+            materialForm.reset();
+            formTitle.textContent = 'Add New Material';
+            submitBtn.textContent = 'Add Material';
+            cancelBtn.classList.add('hidden');
+            editingId = null;
+        }
+
+        function renderMaterialList(materials) {
+            materialListContainer.innerHTML = '';
+            loadingMessage.classList.add('hidden');
+            if (materials.length === 0) {
+                materialListContainer.innerHTML = '<p class="text-gray-500 text-center">No materials found. Try adjusting your search or filter.</p>';
+                return;
+            }
+
+            materials.forEach(material => {
+                const materialItem = document.createElement('div');
+                materialItem.classList.add('p-4', 'bg-white', 'rounded-lg', 'shadow-sm', 'flex', 'flex-col', 'sm:flex-row', 'items-start', 'sm:items-center', 'justify-between', 'border', 'border-gray-200');
+                materialItem.dataset.id = material.id;
+
+                materialItem.innerHTML = `
+                    <div class="mb-2 sm:mb-0">
+                        <p class="text-lg font-semibold text-gray-800">${material.name}</p>
+                        <p class="text-sm text-gray-500">
+                            <span>Unit: ${material.unit}</span> · 
+                            <span class="font-semibold text-gray-700">ብር${material.price.toFixed(2)}</span>
+                        </p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="edit-btn inline-flex justify-center rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">Edit</button>
+                        <button class="delete-btn inline-flex justify-center rounded-md border border-transparent bg-red-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">Delete</button>
+                    </div>
+                `;
+
+                materialListContainer.appendChild(materialItem);
+            });
+
+            // Add event listeners to the new buttons
+            document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', handleEdit));
+            document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', handleDelete));
+        }
+        
+        // This function orchestrates the filtering and rendering
+        function filterAndRender() {
+            let filteredMaterials = [...currentMaterials];
+            
+            // 1. Apply Search Filter
+            const searchQuery = searchInput.value.toLowerCase().trim();
+            if (searchQuery) {
+                filteredMaterials = filteredMaterials.filter(material => 
+                    material.name.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            // 2. Apply Sort Filter
+            const sortOrder = filterSelect.value;
+            if (sortOrder === 'price-asc') {
+                filteredMaterials.sort((a, b) => a.price - b.price);
+            } else if (sortOrder === 'price-desc') {
+                filteredMaterials.sort((a, b) => b.price - a.price);
+            }
+            
+            renderMaterialList(filteredMaterials);
+        }
+
+        // --- Event Handlers ---
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const name = materialNameInput.value.trim();
+            const unit = materialUnitInput.value.trim();
+            const price = parseFloat(materialPriceInput.value);
+
+            if (!name || !unit || isNaN(price)) {
+                showMessageModal('Error', 'Please fill out all fields correctly.');
+                return;
+            }
+
+            try {
+                if (editingId) {
+                    const materialDoc = doc(db, 'artifacts', appId, 'users', userId, 'material_prices', editingId);
+                    await updateDoc(materialDoc, { name, unit, price });
+                    showMessageModal('Success', 'Material updated successfully!');
+                } else {
+                    const materialsCollectionRef = collection(db, 'artifacts', appId, 'users', userId, 'material_prices');
+                    await addDoc(materialsCollectionRef, { name, unit, price });
+                    showMessageModal('Success', 'New material added successfully!');
+                }
+                resetForm();
+            } catch (error) {
+                console.error("Error writing document: ", error);
+                showMessageModal('Error', 'Failed to save material. Please check the console for details.');
+            }
+        }
+
+        function handleEdit(e) {
+            const materialItem = e.target.closest('div[data-id]');
+            if (!materialItem) return;
+
+            const id = materialItem.dataset.id;
+            const name = materialItem.querySelector('.font-semibold').parentElement.previousElementSibling.textContent;
+            const unit = materialItem.querySelector('.text-sm').textContent.split('·')[0].replace('Unit: ', '').trim();
+            const priceText = materialItem.querySelector('.text-sm').textContent.split('·')[1].replace('ብር', '').trim();
+            const price = parseFloat(priceText);
+
+            materialNameInput.value = name;
+            materialUnitInput.value = unit;
+            materialPriceInput.value = price;
+
+            formTitle.textContent = 'Update Material';
+            submitBtn.textContent = 'Save Changes';
+            cancelBtn.classList.remove('hidden');
+            editingId = id;
+        }
+
+        async function handleDelete(e) {
+            const materialItem = e.target.closest('div[data-id]');
+            if (!materialItem) return;
+
+            const id = materialItem.dataset.id;
+            const name = materialItem.querySelector('.font-semibold').textContent;
+
+            const confirmed = await showConfirmModal('Confirm Deletion', `Are you sure you want to delete "${name}"? This action cannot be undone.`);
+            if (confirmed) {
+                try {
+                    const materialDoc = doc(db, 'artifacts', appId, 'users', userId, 'material_prices', id);
+                    await deleteDoc(materialDoc);
+                    showMessageModal('Deleted', `${name} has been removed.`);
+                } catch (error) {
+                    console.error("Error removing document: ", error);
+                    showMessageModal('Error', 'Failed to delete material. Please check the console for details.');
+                }
+            }
+        }
+        
+        async function handleGenerateEstimate(e) {
+            e.preventDefault();
+            apiPromptModal.classList.remove('hidden');
+        }
+        
+        async function handleApiPromptSubmit(e) {
+            e.preventDefault();
+            apiPromptModal.classList.add('hidden');
+            
+            const projectName = projectNameInput.value.trim();
+            const projectDescription = projectDescriptionInput.value.trim();
+            
+            if (!projectName || !projectDescription || currentMaterials.length === 0) {
+                showMessageModal('Error', 'Please provide a project name and description, and ensure you have added materials to the price list.');
+                return;
+            }
+
+            apiResponseModal.classList.remove('hidden');
+            apiResponseContent.innerHTML = '<p class="text-center text-gray-500">Generating estimate... This may take a moment.</p>';
+
+            const materialData = currentMaterials.map(mat => `* ${mat.name} (${mat.unit}): Br${mat.price.toFixed(2)}`).join('\n');
+            const userPrompt = `You are a professional project manager and cost estimator. Based on the following project description and a list of available materials with their prices, generate a clear, professional, and concise project cost estimate.
+
+Project Name: ${projectName}
+Project Description: ${projectDescription}
+
+Available Materials and Prices:
+${materialData}
+
+Create a structured response with a clear breakdown, including estimated quantities for a simple project and total cost. Be realistic with the quantities based on the project description. Format the response using markdown. Do not include a conversational intro or conclusion.`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                tools: [{ "google_search": {} }],
+            };
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const estimateText = candidate.content.parts[0].text;
+                    apiResponseContent.innerHTML = `<pre class="whitespace-pre-wrap">${estimateText}</pre>`;
+                } else {
+                    throw new Error('No valid response from API.');
+                }
+            } catch (error) {
+                console.error("Error calling Gemini API: ", error);
+                apiResponseContent.innerHTML = `<p class="text-red-500">Failed to generate estimate. Please try again later. Details: ${error.message}</p>`;
+            }
+        }
+
+        // --- Main Initialization ---
+        async function init() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    console.error("Firebase config is empty. Please ensure it's provided.");
+                    return;
+                }
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                setLogLevel('debug');
+
+                // Sign in the user
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Wait for auth state to be ready
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        userIdDisplay.textContent = `User ID: ${userId}`;
+                        setupRealtimeListener();
+                    } else {
+                        console.log("No user is signed in.");
+                        userIdDisplay.textContent = 'No user signed in.';
+                    }
+                });
+
+            } catch (e) {
+                console.error("Error during initialization: ", e);
+                showMessageModal('Initialization Error', 'Failed to initialize the application. Please check the console for details.');
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (!userId) {
+                console.error("User ID not available for Firestore listener.");
+                return;
+            }
+            try {
+                const materialsCollectionRef = collection(db, 'artifacts', appId, 'users', userId, 'material_prices');
+                onSnapshot(materialsCollectionRef, (querySnapshot) => {
+                    currentMaterials = [];
+                    querySnapshot.forEach((doc) => {
+                        currentMaterials.push({ id: doc.id, ...doc.data() });
+                    });
+                    // When the data changes, re-filter and re-render
+                    filterAndRender();
+                }, (error) => {
+                    console.error("Failed to fetch materials: ", error);
+                    showMessageModal('Data Error', 'Failed to fetch the price list. Please refresh the page.');
+                });
+            } catch (error) {
+                console.error("Error setting up real-time listener: ", error);
+                showMessageModal('Data Error', 'Failed to set up real-time updates. Check the console.');
+            }
+        }
+        
+        // Add event listeners
+        materialForm.addEventListener('submit', handleFormSubmit);
+        cancelBtn.addEventListener('click', resetForm);
+        modalCloseBtn.addEventListener('click', () => messageModal.classList.add('hidden'));
+        searchInput.addEventListener('input', filterAndRender);
+        filterSelect.addEventListener('change', filterAndRender);
+        
+        generateEstimateBtn.addEventListener('click', handleGenerateEstimate);
+        apiPromptCancelBtn.addEventListener('click', () => apiPromptModal.classList.add('hidden'));
+        apiPromptForm.addEventListener('submit', handleApiPromptSubmit);
+        apiResponseCloseBtn.addEventListener('click', () => apiResponseModal.classList.add('hidden'));
+        
+        init();
+    </script>
+</body>
+</html>
